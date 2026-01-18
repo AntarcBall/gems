@@ -95,6 +95,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
             ),
             const SizedBox(height: 32),
+            const Text('LLM Model', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 8),
+            Consumer(builder: (context, ref, _) {
+              final settings = ref.watch(appSettingsProvider);
+              return Column(
+                children: [
+                  RadioListTile<String>(
+                    title: const Text('Gemini 3 Flash Preview'),
+                    value: 'gemini-3-flash-preview',
+                    groupValue: settings.selectedModel,
+                    onChanged: (value) {
+                      if (value != null) {
+                        ref.read(appSettingsProvider.notifier).setSelectedModel(value);
+                      }
+                    },
+                  ),
+                  RadioListTile<String>(
+                    title: const Text('Gemini 2.5 Flash Lite'),
+                    value: 'gemini-2.5-flash-lite',
+                    groupValue: settings.selectedModel,
+                    onChanged: (value) {
+                      if (value != null) {
+                        ref.read(appSettingsProvider.notifier).setSelectedModel(value);
+                      }
+                    },
+                  ),
+                ],
+              );
+            }),
+            const SizedBox(height: 20),
             const Text('Appearance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             const SizedBox(height: 16),
             

@@ -60,5 +60,18 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getDouble(_textScaleKey) ?? 1.0;
   }
+
+  static const _modelKey = 'selected_model';
+  static const _defaultModel = 'gemini-3-flash-preview';
+
+  Future<void> saveModel(String model) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_modelKey, model);
+  }
+
+  Future<String> getModel() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_modelKey) ?? _defaultModel;
+  }
 }
 

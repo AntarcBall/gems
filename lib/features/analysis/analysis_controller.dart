@@ -3,6 +3,7 @@ import '../../core/native/native_bridge.dart';
 import '../../core/providers.dart';
 import '../../models/analysis_record.dart';
 import 'analysis_state.dart';
+import '../settings/settings_provider.dart';
 
 final analysisControllerProvider = NotifierProvider<AnalysisController, AnalysisState>(AnalysisController.new);
 
@@ -38,7 +39,8 @@ class AnalysisController extends Notifier<AnalysisState> {
 
       final prompt = await storage.getSystemPrompt();
       
-      final answer = await api.analyze(text, prompt, apiKey);
+      final settings = ref.read(appSettingsProvider);
+      final answer = await api.analyze(text, prompt, apiKey, settings.selectedModel);
       final processedAnswer = _processApiResponse(answer);
       
       final record = AnalysisRecord(

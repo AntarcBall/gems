@@ -1,16 +1,15 @@
 import 'package:google_generative_ai/google_generative_ai.dart';
 
 abstract class LlmClient {
-  Future<String> analyze(String text, String systemPrompt, String apiKey);
+  Future<String> analyze(String text, String systemPrompt, String apiKey, String modelName);
 }
 
 class GeminiLlmClient implements LlmClient {
   @override
-  Future<String> analyze(String text, String systemPrompt, String apiKey) async {
+  Future<String> analyze(String text, String systemPrompt, String apiKey, String modelName) async {
     try {
       final model = GenerativeModel(
-        model: 'gemini-3-flash-preview', 
-        
+        model: modelName, 
         apiKey: apiKey,
         systemInstruction: Content.system(systemPrompt),
       );

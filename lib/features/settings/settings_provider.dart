@@ -5,13 +5,23 @@ import '../../core/providers.dart';
 class AppSettings {
   final ThemeMode themeMode;
   final double textScale;
+  final String selectedModel;
 
-  AppSettings({required this.themeMode, required this.textScale});
+  AppSettings({
+    required this.themeMode,
+    required this.textScale,
+    required this.selectedModel,
+  });
 
-  AppSettings copyWith({ThemeMode? themeMode, double? textScale}) {
+  AppSettings copyWith({
+    ThemeMode? themeMode,
+    double? textScale,
+    String? selectedModel,
+  }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       textScale: textScale ?? this.textScale,
+      selectedModel: selectedModel ?? this.selectedModel,
     );
   }
 }
@@ -19,13 +29,18 @@ class AppSettings {
 class AppSettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() {
-    return AppSettings(themeMode: ThemeMode.system, textScale: 1.0);
+    return AppSettings(
+      themeMode: ThemeMode.system,
+      textScale: 1.0,
+      selectedModel: 'gemini-3-flash-preview',
+    );
   }
 
   Future<void> loadSettings() async {
     final storage = ref.read(storageServiceProvider);
     final themeStr = await storage.getThemeMode();
     final scale = await storage.getTextScale();
+    final model = await storage.getModel();
 
     ThemeMode mode;
     switch (themeStr) {
@@ -39,7 +54,11 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
         mode = ThemeMode.system;
     }
 
-    state = AppSettings(themeMode: mode, textScale: scale);
+    state = AppSettings(
+      themeMode: mode,
+      textScale: scale,
+      selectedModel: model,
+    );
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -63,6 +82,12 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
     state = state.copyWith(textScale: scale);
     final storage = ref.read(storageServiceProvider);
     await storage.saveTextScale(scale);
+  }
+
+  Future<void> setSelectedModel(String model) async {
+    state = state.copyWith(selectedModel: model);
+    final storage = ref.read(storageServiceProvider);
+    await storage.saveModel(model);
   }
 }
 
