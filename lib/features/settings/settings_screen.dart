@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
+import 'settings_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -25,12 +26,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final key = await storage.getApiKey();
     final prompt = await storage.getSystemPrompt();
     
+    // Ensure app settings are loaded
+    await ref.read(appSettingsProvider.notifier).loadSettings();
+
     setState(() {
       _apiKeyController.text = key ?? '';
       _promptController.text = prompt;
       _isLoading = false;
     });
   }
+
 
   Future<void> _save() async {
     final storage = ref.read(storageServiceProvider);
@@ -89,6 +94,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: const Text('Reset to Default')
                 ),
             ),
+            const SizedBox(height: 32),
+            const Text('Appearance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 16),
+            
+            // Theme Mode Selector
+            const Text('Theme Mode', style: TextStyle(fontWeight: FontWeight.w600)),
+            Consumer(builder: (context, ref, _) {
+              final settings = ref.watch(appSettingsProvider);
+              return SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('System')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (Set<ThemeMode> newSelection) {
+                  ref.read(appSettingsProvider.notifier).setThemeMode(newSelection.first);
+                },
+              );
+            }),
+            
+            const SizedBox(height: 20),
+
+            // Text Scale Selector
+            const Text('Text Size', style: TextStyle(fontWeight: FontWeight.w600)),
+            Consumer(builder: (context, ref, _) {
+               final settings = ref.watch(appSettingsProvider);
+               return Column(
+                 children: [
+                   Slider(
+                     value: settings.textScale,
+                     min: 0.8,
+                     max: 1.6,
+                     divisions: 4,
+                     label: '${(settings.textScale * 100).round()}%',
+                     onChanged: (value) {
+                       ref.read(appSettingsProvider.notifier).setTextScale(value);
+                     },
+                   ),
+                   Text('Current Scale: ${(settings.textScale * 100).round()}%'),
+                 ],
+               );
+            }),
+
             const SizedBox(height: 32),
             ElevatedButton(
               onPressed: _save,
