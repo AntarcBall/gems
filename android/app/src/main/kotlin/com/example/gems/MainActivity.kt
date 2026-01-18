@@ -24,8 +24,8 @@ class MainActivity: FlutterActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         handleIntent(intent)
+        super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
