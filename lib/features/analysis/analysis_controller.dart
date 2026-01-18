@@ -17,11 +17,12 @@ class AnalysisController extends Notifier<AnalysisState> {
   Future<void> checkSharedText() async {
     final text = await _native.getSharedText();
     if (text != null && text.isNotEmpty) {
-      analyzeText(text);
+      final source = await _native.getSharedSource();
+      analyzeText(text, source: source);
     }
   }
 
-  Future<void> analyzeText(String text) async {
+  Future<void> analyzeText(String text, {String? source}) async {
     state = AnalysisLoading();
 
     try {
@@ -43,7 +44,7 @@ class AnalysisController extends Notifier<AnalysisState> {
         query: text,
         answer: answer,
         createdAt: DateTime.now(),
-        source: 'Android Selection',
+        source: source ?? 'Android Selection',
       );
 
       final savedRecord = await db.create(record);

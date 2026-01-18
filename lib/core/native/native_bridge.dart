@@ -13,4 +13,14 @@ class NativeBridge {
       return null;
     }
   }
+
+  Future<String?> getSharedSource() async {
+    try {
+      final String? source = await _channel.invokeMethod('getSharedSource');
+      return source;
+    } on PlatformException catch (e) {
+      debugPrint("Failed to get shared source: '${e.message}'.");
+      return null;
+    }
+  }
 }
