@@ -7,4 +7,4 @@ final storageServiceProvider = Provider<StorageService>((ref) => StorageService(
 
 final databaseHelperProvider = Provider<DatabaseHelper>((ref) => DatabaseHelper.instance);
 
-final llmClientProvider = Provider<LlmClient>((ref) => OpenAiLlmClient());
+final llmClientProvider = Provider<LlmClient>((ref) => GeminiLlmClient());

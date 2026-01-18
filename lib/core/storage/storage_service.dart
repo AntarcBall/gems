@@ -1,4 +1,3 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class StorageService {
@@ -6,18 +5,23 @@ class StorageService {
   static const _systemPromptKey = 'system_prompt';
   static const _defaultSystemPrompt = '당신은 영어 선생님으로, 이 단어를 설명하세요';
 
-  final _secureStorage = const FlutterSecureStorage();
+  // Using SharedPreferences for everything to avoid Windows build issues (ATL missing),
+  // and for simplicity in this demo environment.
+  // In a real production app with sensitive data, specific platform secure storage is recommended.
 
   Future<void> saveApiKey(String apiKey) async {
-    await _secureStorage.write(key: _apiKeyKey, value: apiKey);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_apiKeyKey, apiKey);
   }
 
   Future<String?> getApiKey() async {
-    return await _secureStorage.read(key: _apiKeyKey);
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_apiKeyKey);
   }
 
   Future<void> deleteApiKey() async {
-    await _secureStorage.delete(key: _apiKeyKey);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_apiKeyKey);
   }
 
   Future<void> saveSystemPrompt(String prompt) async {
