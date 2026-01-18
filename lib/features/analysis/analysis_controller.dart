@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/native/native_bridge.dart';
 import '../../core/providers.dart';
@@ -5,13 +6,17 @@ import '../../models/analysis_record.dart';
 import 'analysis_state.dart';
 import '../settings/settings_provider.dart';
 
-final analysisControllerProvider = NotifierProvider<AnalysisController, AnalysisState>(AnalysisController.new);
+final analysisControllerProvider = StreamNotifierProvider<AnalysisController, AnalysisState>(AnalysisController.new);
 
-class AnalysisController extends Notifier<AnalysisState> {
+class AnalysisController extends StreamNotifier<AnalysisState> {
   final NativeBridge _native = NativeBridge();
+  StreamSubscription<String>? _streamSubscription;
 
   @override
   AnalysisState build() {
+    ref.onDispose(() {
+      _streamSubscription?.cancel();
+    });
     return AnalysisInitial();
   }
 
@@ -24,6 +29,9 @@ class AnalysisController extends Notifier<AnalysisState> {
   }
 
   Future<void> analyzeText(String text, {String? source}) async {
+    // Cancel any ongoing stream
+    await _streamSubscription?.cancel();
+    
     state = AnalysisLoading();
 
     try {
@@ -38,23 +46,42 @@ class AnalysisController extends Notifier<AnalysisState> {
       }
 
       final prompt = await storage.getSystemPrompt();
-      
       final settings = ref.read(appSettingsProvider);
-      final answer = await api.analyze(text, prompt, apiKey, settings.selectedModel);
-      final processedAnswer = _processApiResponse(answer);
       
-      final record = AnalysisRecord(
-        query: text,
-        answer: processedAnswer,
-        createdAt: DateTime.now(),
-        source: source ?? 'Android Selection',
-      );
+      final buffer = StringBuffer();
+      
+      _streamSubscription = api.analyzeStream(text, prompt, apiKey, settings.selectedModel).listen(
+        (chunk) {
+          buffer.write(chunk);
+          final processedText = _processApiResponse(buffer.toString());
+          state = AnalysisStreaming(processedText, source: source);
+        },
+        onError: (error) {
+          state = AnalysisError(error.toString(), partialText: _processApiResponse(buffer.toString()));
+        },
+        onDone: () async {
+          final fullText = buffer.toString();
+          final processedAnswer = _processApiResponse(fullText);
+          
+          final record = AnalysisRecord(
+            query: text,
+            answer: processedAnswer,
+            createdAt: DateTime.now(),
+            source: source ?? 'Android Selection',
+          );
 
-      final savedRecord = await db.create(record);
-      state = AnalysisSuccess(savedRecord);
+          final savedRecord = await db.create(record);
+          state = AnalysisSuccess(savedRecord);
+        },
+      );
     } catch (e) {
       state = AnalysisError(e.toString());
     }
+  }
+
+  void cancelStream() {
+    _streamSubscription?.cancel();
+    _streamSubscription = null;
   }
 
   String _processApiResponse(String text) {

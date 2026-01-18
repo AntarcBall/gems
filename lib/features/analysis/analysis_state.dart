@@ -1,15 +1,21 @@
 import '../../models/analysis_record.dart';
 
-abstract class AnalysisState {}
+sealed class AnalysisState {}
 
-class AnalysisInitial extends AnalysisState {}
-class AnalysisLoading extends AnalysisState {}
-class AnalysisSuccess extends AnalysisState {
+final class AnalysisInitial extends AnalysisState {}
+final class AnalysisLoading extends AnalysisState {}
+final class AnalysisStreaming extends AnalysisState {
+  final String partialText;
+  final String? source;
+  AnalysisStreaming(this.partialText, {this.source});
+}
+final class AnalysisSuccess extends AnalysisState {
   final AnalysisRecord record;
   AnalysisSuccess(this.record);
 }
-class AnalysisError extends AnalysisState {
+final class AnalysisError extends AnalysisState {
   final String message;
   final bool needsApiKey;
-  AnalysisError(this.message, {this.needsApiKey = false});
+  final String? partialText;
+  AnalysisError(this.message, {this.needsApiKey = false, this.partialText});
 }

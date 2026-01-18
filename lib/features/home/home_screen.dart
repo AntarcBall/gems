@@ -6,6 +6,7 @@ import '../analysis/analysis_controller.dart';
 import '../analysis/analysis_state.dart';
 import 'history_provider.dart';
 import '../common/answer_markdown_view.dart';
+import '../common/streaming_markdown_view.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,6 +42,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
+    final analysisState = ref.watch(analysisControllerProvider);
+    final historyAsync = ref.watch(historyProvider);
+    
     ref.listen(analysisControllerProvider, (previous, next) {
       if (next is AnalysisError) {
         if (next.needsApiKey) {
@@ -56,16 +60,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       } else if (next is AnalysisSuccess) {
         // Refresh history
         ref.invalidate(historyProvider);
-        // Show detail dialog
-        showDialog(context: context, builder: (_) => AlertDialog(
-          title: Text(next.record.query),
-          content: SingleChildScrollView(child: AnswerMarkdownView(markdown: next.record.answer)),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
-        ));
+        // Dialog will be shown by the analysisState watcher below
       }
     });
 
-    final historyAsync = ref.watch(historyProvider);
+    // Show streaming dialog
+    if (analysisState is AnalysisStreaming) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showStreamingDialog(context, analysisState);
+      });
+    }
+
+    // Show success dialog when analysis is complete
+    if (analysisState is AnalysisSuccess) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showSuccessDialog(context, analysisState);
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -106,10 +117,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text('Error: $err')),
       ),
-      // Show loading overlay
-      bottomSheet: ref.watch(analysisControllerProvider) is AnalysisLoading 
-          ? const LinearProgressIndicator() 
+      // Show loading/streaming overlay
+      bottomSheet: (analysisState is AnalysisLoading || analysisState is AnalysisStreaming)
+          ? const LinearProgressIndicator()
           : null,
     );
+  }
+
+  void _showStreamingDialog(BuildContext context, AnalysisStreaming state) {
+    if (!context.mounted) return;
+    
+    // Check if dialog is already showing
+    if (Navigator.of(context).canPop()) {
+      // Dialog is already showing, don't show another one
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: Text(state.source ?? 'Analyzing...'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: StreamingMarkdownView(
+              markdown: state.partialText,
+              isStreaming: true,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              ref.read(analysisControllerProvider.notifier).cancelStream();
+              Navigator.pop(context);
+            },
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSuccessDialog(BuildContext context, AnalysisSuccess state) {
+    if (!context.mounted) return;
+    
+    // Close any existing dialog first
+    if (Navigator.of(context).canPop()) {
+      Navigator.pop(context);
+    }
+
+    // Add a small delay to ensure the dialog closes before showing the new one
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (!context.mounted) return;
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(state.record.query),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: AnswerMarkdownView(markdown: state.record.answer),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
