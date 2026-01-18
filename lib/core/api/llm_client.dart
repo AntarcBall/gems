@@ -9,7 +9,8 @@ class GeminiLlmClient implements LlmClient {
   Future<String> analyze(String text, String systemPrompt, String apiKey) async {
     try {
       final model = GenerativeModel(
-        model: 'gemini-3.0-flash', 
+        model: 'gemini-3-flash-preview', 
+        
         apiKey: apiKey,
         systemInstruction: Content.system(systemPrompt),
       );
