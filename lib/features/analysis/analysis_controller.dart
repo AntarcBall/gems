@@ -39,10 +39,11 @@ class AnalysisController extends Notifier<AnalysisState> {
       final prompt = await storage.getSystemPrompt();
       
       final answer = await api.analyze(text, prompt, apiKey);
+      final processedAnswer = _processApiResponse(answer);
       
       final record = AnalysisRecord(
         query: text,
-        answer: answer,
+        answer: processedAnswer,
         createdAt: DateTime.now(),
         source: source ?? 'Android Selection',
       );
@@ -52,5 +53,44 @@ class AnalysisController extends Notifier<AnalysisState> {
     } catch (e) {
       state = AnalysisError(e.toString());
     }
+  }
+
+  String _processApiResponse(String text) {
+    StringBuffer buffer = StringBuffer();
+    int asteriskCount = 0;
+    
+    for (int i = 0; i < text.length; i++) {
+        if (i < text.length - 1 && text[i] == '*' && text[i+1] == '*') {
+            asteriskCount++;
+            buffer.write('**');
+            
+            // 짝수 번째 ** (닫는 태그)인 경우
+            if (asteriskCount % 2 == 0) {
+                // 앞에 특수문자, 뒤에 한글 문자가 있는지 확인
+                if (i > 0 && i + 2 < text.length) {
+                    String charBefore = text[i - 1];
+                    String charAfter = text[i + 2];
+                    
+                    if (_isSpecial(charBefore) && _isKorean(charAfter)) {
+                        buffer.write(' ');
+                    }
+                }
+            }
+            i++; // 다음 '*' 건너뜀
+        } else {
+            buffer.write(text[i]);
+        }
+    }
+    return buffer.toString();
+  }
+
+  bool _isSpecial(String char) {
+    // 알파벳, 숫자, 한글, 공백이 아닌 경우 특수문자로 간주
+    return RegExp(r'[^a-zA-Z0-9\s가-힣]').hasMatch(char);
+  }
+
+  bool _isKorean(String char) {
+    // 한글 음절 범위 확인
+    return RegExp(r'[가-힣]').hasMatch(char);
   }
 }

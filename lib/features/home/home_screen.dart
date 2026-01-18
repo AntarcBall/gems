@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../analysis/analysis_controller.dart';
 import '../analysis/analysis_state.dart';
 import 'history_provider.dart';
+import '../common/answer_markdown_view.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -58,7 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         // Show detail dialog
         showDialog(context: context, builder: (_) => AlertDialog(
           title: Text(next.record.query),
-          content: SingleChildScrollView(child: Text(next.record.answer)),
+          content: SingleChildScrollView(child: AnswerMarkdownView(markdown: next.record.answer)),
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
         ));
       }
@@ -94,7 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   onTap: () {
                      showDialog(context: context, builder: (_) => AlertDialog(
                         title: Text(record.query),
-                        content: SingleChildScrollView(child: Text(record.answer)),
+                        content: SingleChildScrollView(child: AnswerMarkdownView(markdown: record.answer)),
                         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
                       ));
                   },
