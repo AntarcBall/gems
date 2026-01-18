@@ -6,9 +6,9 @@ import '../../models/analysis_record.dart';
 import 'analysis_state.dart';
 import '../settings/settings_provider.dart';
 
-final analysisControllerProvider = StreamNotifierProvider<AnalysisController, AnalysisState>(AnalysisController.new);
+final analysisControllerProvider = NotifierProvider<AnalysisController, AnalysisState>(AnalysisController.new);
 
-class AnalysisController extends StreamNotifier<AnalysisState> {
+class AnalysisController extends Notifier<AnalysisState> {
   final NativeBridge _native = NativeBridge();
   StreamSubscription<String>? _streamSubscription;
 
