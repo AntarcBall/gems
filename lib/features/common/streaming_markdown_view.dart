@@ -34,18 +34,25 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
   void didUpdateWidget(StreamingMarkdownView oldWidget) {
     super.didUpdateWidget(oldWidget);
     
-    if (widget.isStreaming && widget.markdown != oldWidget.markdown) {
-      // Throttle updates to 50ms intervals during streaming
-      _updateTimer?.cancel();
-      _updateTimer = Timer(const Duration(milliseconds: 50), () {
-        if (mounted) {
-          setState(() {
-            _displayedMarkdown = widget.markdown;
+    if (widget.isStreaming) {
+      if (widget.markdown != oldWidget.markdown) {
+        // If no timer is active, schedule an update.
+        // We don't cancel the existing timer because we want it to eventually fire
+        // with the latest content. Resetting it on every call (debounce)
+        // was causing it to skip all intermediate steps if chunks came fast.
+        if (_updateTimer == null || !_updateTimer!.isActive) {
+          _updateTimer = Timer(const Duration(milliseconds: 30), () {
+            if (mounted) {
+              setState(() {
+                _displayedMarkdown = widget.markdown;
+              });
+            }
           });
         }
-      });
-    } else if (!widget.isStreaming && widget.markdown != _displayedMarkdown) {
-      // Immediate update when not streaming
+      }
+    } else if (widget.markdown != _displayedMarkdown) {
+      // Immediate update when streaming finishes
+      _updateTimer?.cancel();
       setState(() {
         _displayedMarkdown = widget.markdown;
       });

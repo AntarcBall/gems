@@ -124,7 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     );
   }
 
-  void _showStreamingDialog(BuildContext context, AnalysisStreaming state) {
+  void _showStreamingDialog(BuildContext context, AnalysisStreaming initialState) {
     if (!context.mounted) return;
     
     // Check if dialog is already showing
@@ -136,26 +136,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: Text(state.source ?? 'Analyzing...'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: StreamingMarkdownView(
-              markdown: state.partialText,
-              isStreaming: true,
+      builder: (context) => Consumer(
+        builder: (context, ref, child) {
+          final state = ref.watch(analysisControllerProvider);
+          String markdown = '';
+          String title = initialState.source ?? 'Analyzing...';
+          
+          if (state is AnalysisStreaming) {
+            markdown = state.partialText;
+          } else if (state is AnalysisSuccess) {
+            markdown = state.record.answer;
+          } else if (state is AnalysisError) {
+            markdown = state.partialText ?? state.message;
+          }
+
+          return AlertDialog(
+            title: Text(title),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: StreamingMarkdownView(
+                  markdown: markdown,
+                  isStreaming: state is AnalysisStreaming,
+                ),
+              ),
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              ref.read(analysisControllerProvider.notifier).cancelStream();
-              Navigator.pop(context);
-            },
-            child: const Text('Cancel'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () {
+                  ref.read(analysisControllerProvider.notifier).cancelStream();
+                  Navigator.pop(context);
+                },
+                child: const Text('Cancel'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
